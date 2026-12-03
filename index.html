@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Explorador de Repos: busca repos en GitHub, analízalos y guarda sus funcionalidades reutilizables en un .txt de tu propio repo." />
+  <title>Explorador de Repos</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <div>
+        <h1>🔎 Explorador de Repos</h1>
+        <p class="subtitle">Busca en GitHub · Extrae funciones reutilizables · Guárdalas en tu repo</p>
+      </div>
+      <nav class="nav" aria-label="Secciones">
+        <a href="#buscar">Buscar</a>
+        <a href="#analizar">Analizar</a>
+        <a href="#mis-funcionalidades">Mis funcionalidades</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- ============ SECCIÓN 1: BUSCAR Y VER REPOS ============ -->
+    <section id="buscar" class="card">
+      <h2>1 · Buscar y ver repos</h2>
+      <p class="hint">Buscamos apoyándonos en GitHub, sin reinventarlo. No se descarga ningún repo ni ZIP: los archivos se leen solo por la API de GitHub o por <code>raw.githubusercontent.com</code>.</p>
+
+      <label class="label" for="searchInput">Buscar repositorios</label>
+      <div class="search-row">
+        <input id="searchInput" type="search" placeholder="Ej.: react markdown editor, Tetris en JavaScript…" autocomplete="off" />
+        <button id="btnGithubSearch" class="btn btn-secondary" type="button">Buscar en GitHub ↗</button>
+        <button id="btnLocalSearch" class="btn btn-primary" type="button">Buscar aquí</button>
+      </div>
+      <p class="hint small">“Buscar en GitHub” abre <code>github.com/search?q=…&amp;type=repositories</code> en una pestaña nueva. “Buscar aquí” usa la API pública de GitHub.</p>
+
+      <div class="divider"></div>
+
+      <label class="label" for="directUrl">O pega directamente la URL de un repo</label>
+      <div class="search-row">
+        <input id="directUrl" type="url" placeholder="https://github.com/dueño/repo" autocomplete="off" />
+        <button id="btnDirectAnalyze" class="btn btn-primary" type="button">Analizar este repo</button>
+      </div>
+      <p id="directError" class="error hidden" role="alert"></p>
+
+      <div id="rateInfo" class="rate hidden" role="status"></div>
+      <div id="searchStatus" class="status" role="status" aria-live="polite"></div>
+
+      <div id="results" class="grid" aria-live="polite"></div>
+
+      <div id="pagination" class="pagination hidden">
+        <button id="btnPrev" class="btn btn-ghost" type="button">← Anterior</button>
+        <span id="pageInfo" class="page-info"></span>
+        <button id="btnNext" class="btn btn-ghost" type="button">Siguiente →</button>
+      </div>
+    </section>
+
+    <!-- ============ SECCIÓN 2: EXTRACTOR DE FUNCIONALIDADES ============ -->
+    <section id="analizar" class="card">
+      <h2>2 · Extractor de funcionalidades</h2>
+      <p class="hint">Extrae <strong>solo módulos y funciones reutilizables</strong>. No resume el proyecto completo. Omite configuración genérica y boilerplate. Si una función depende de otra, se indica claramente.</p>
+
+      <div id="analyzeEmpty" class="empty">
+        <p>👆 Presiona <strong>“Analizar”</strong> en la tarjeta de un repo, o pega su URL arriba.</p>
+        <p class="small">Se leerán los archivos de código más relevantes (máx. 25 archivos, 60 KB c/u) por la API de GitHub.</p>
+      </div>
+
+      <div id="analyzeBox" class="hidden">
+        <div class="repo-chip">Analizando: <strong id="analyzeRepoName">—</strong> <span id="analyzeRepoMeta" class="muted"></span></div>
+        <div id="analyzeStatus" class="status" role="status" aria-live="polite"></div>
+        <label class="label" for="analyzeOutput">Resultado (plantilla exacta por función / módulo)</label>
+        <textarea id="analyzeOutput" rows="16" readonly placeholder="Aquí aparecerá el análisis…"></textarea>
+        <div class="row">
+          <button id="btnCopyAnalysis" class="btn btn-ghost" type="button">Copiar análisis</button>
+          <button id="btnGoSave" class="btn btn-primary" type="button">Guardar en .txt →</button>
+        </div>
+      </div>
+
+      <!-- Paso de guardado: pregunta obligatoria antes de guardar -->
+      <div id="saveBox" class="save-box hidden">
+        <h3>¿En qué archivo .txt lo guardo, o creo uno nuevo?</h3>
+        <p class="hint small">Cada análisis se <strong>añade al final</strong> del archivo elegido, sin borrar lo anterior. El archivo vive en este mismo proyecto (<span id="saveRepoLabel">stroks15/github-view</span>).</p>
+        <div id="txtListStatus" class="status" role="status"></div>
+        <div id="txtList" class="txt-list" role="radiogroup" aria-label="Archivos .txt existentes"></div>
+        <label class="label" for="newTxtName">Crear nuevo (.txt)</label>
+        <div class="search-row">
+          <input id="newTxtName" type="text" value="funcionalidades.txt" placeholder="funcionalidades.txt" />
+          <button id="btnCreateNew" class="btn btn-ghost" type="button">Usar este nombre</button>
+        </div>
+        <p class="hint small">Sugerencia: <code>funcionalidades.txt</code></p>
+        <div class="row">
+          <button id="btnSaveTxt" class="btn btn-primary" type="button">💾 Añadir al archivo elegido</button>
+        </div>
+        <p id="saveStatus" class="status" role="status" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <!-- ============ SECCIÓN 3: VISOR DEL TXT ============ -->
+    <section id="mis-funcionalidades" class="card">
+      <h2>3 · Mis funcionalidades</h2>
+      <p class="hint">Lee el .txt guardado en el repo del proyecto, dentro de esta misma página.</p>
+
+      <div class="search-row">
+        <select id="viewerSelect" aria-label="Archivo .txt a ver">
+          <option value="">— Elige un archivo .txt —</option>
+        </select>
+        <button id="btnRefreshViewer" class="btn btn-ghost" type="button">↻ Actualizar lista</button>
+      </div>
+
+      <label class="label" for="viewerSearch">Buscador interno</label>
+      <input id="viewerSearch" type="search" placeholder="Buscar dentro del archivo… (ej.: login, fetch, carrito)" />
+
+      <div class="row">
+        <button id="btnCopyViewer" class="btn btn-ghost" type="button">📋 Copiar</button>
+        <button id="btnDownloadViewer" class="btn btn-ghost" type="button">⬇ Descargar .txt</button>
+        <span id="viewerMeta" class="muted small"></span>
+      </div>
+
+      <div id="viewerStatus" class="status" role="status" aria-live="polite"></div>
+      <pre id="viewerContent" class="viewer" tabindex="0">Selecciona un archivo .txt para verlo aquí.</pre>
+    </section>
+
+    <footer class="footer">
+      <p>Explorador de Repos · Hecho con la API pública de GitHub. El token de GitHub y la clave de IA nunca van en el código del navegador: viven como variables de entorno en las funciones serverless (<code>/api/*</code>).</p>
+    </footer>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

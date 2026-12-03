@@ -1,0 +1,6 @@
+Explorador de Repos — Mis funcionalidades
+========================================
+Los análisis de repos se añaden al final de este archivo, sin borrar lo anterior.
+Cada bloque usa la plantilla exacta del extractor.
+
+(Usa la app para analizar un repo y elegir este archivo al guardar.)
